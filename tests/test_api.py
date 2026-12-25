@@ -6,6 +6,10 @@ class TestApi(unittest.TestCase):
     def test_scoring(self):
         c=TestClient(app);r=c.post("/predict",json=X)
         self.assertEqual(r.status_code,200);p=r.json()["churn_probability"];self.assertTrue(0<=p<=1)
-        self.assertEqual(c.post("/batch",json={"customers":[X,X]}).json()["probabilities"],[p,p])
+        batch=c.post("/batch",json={"customers":[X,X]})
+        self.assertEqual(batch.status_code,200)
+        values=batch.json()["probabilities"]
+        self.assertEqual(len(values),2)
+        for value in values:self.assertAlmostEqual(value,p,places=12)
     def test_validation(self):
         self.assertEqual(TestClient(app).post("/predict",json={**X,"charge_band":99}).status_code,422)

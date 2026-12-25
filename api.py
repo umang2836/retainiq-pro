@@ -4,7 +4,10 @@ from pydantic import BaseModel,Field
 from typing import Literal
 import pandas as pd,joblib
 from src.dataset import ROOT,FEATURES
-app=FastAPI(title="RetainIQ Pro",version="3.0")
+from src.analytics import load_portfolio
+from src.intelligence import explain_prediction,evidence,executive_report
+import json
+app=FastAPI(title="RetainIQ AI 4.0",version="4.0")
 class Customer(BaseModel):
     call_failures:int=Field(ge=0,le=36)
     complaints:Literal[0,1]
@@ -28,3 +31,13 @@ def health():return {"status":"ok"}
 def score(c:Customer):return {"churn_probability":probabilities([c])[0]}
 @app.post("/batch")
 def batch(b:Batch):return {"probabilities":probabilities(b.customers)}
+
+@app.post("/explain")
+def explain(c:Customer):
+    return explain_prediction(model(),pd.DataFrame([c.model_dump()]))
+@app.get("/executive-report")
+def brief():
+    # Local-only deterministic reporting endpoint; paid Gemini calls intentionally not exposed.
+    report=json.loads((ROOT/"artifacts/metrics.json").read_text())
+    snap=evidence(load_portfolio(),report)
+    return {"evidence":snap,"report_markdown":executive_report(snap)}

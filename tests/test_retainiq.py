@@ -1,4 +1,5 @@
 import unittest,json,sqlite3
+from contextlib import closing
 import pandas as pd,numpy as np,joblib
 from sklearn.metrics import roc_auc_score
 from src.dataset import ROOT,FEATURES,TARGET,load_data
@@ -32,7 +33,7 @@ class RealDataTests(unittest.TestCase):
         self.assertAlmostEqual(v,q.expected_value_at_risk.sum()*.2)
         self.assertEqual(scenario(self.h.iloc[:0])[2],0)
     def test_sql(self):
-        with sqlite3.connect(ROOT/"artifacts/retainiq.db") as db:
+        with closing(sqlite3.connect(ROOT/"artifacts/retainiq.db")) as db:
             self.assertEqual(db.execute("SELECT SUM(records) FROM segment_risk").fetchone()[0],len(self.h))
             for q in (ROOT/"sql/analysis.sql").read_text().split(";"):
                 if q.strip():db.execute(q).fetchall()

@@ -1,13 +1,16 @@
 import json
+import os
 import joblib
 import pandas as pd
 import streamlit as st
 import altair as alt
 from src.dataset import ROOT,FEATURES,SOURCE
 from src.analytics import load_portfolio,scenario
+from src.intelligence import evidence,recommendations,executive_report,explain_prediction,offline_answer
+from src.gemini import ask_gemini,DEFAULT_MODEL
 
-st.set_page_config(page_title="RetainIQ | Real Telecom Churn",page_icon="◉",layout="wide")
-st.title("RetainIQ")
+st.set_page_config(page_title="RetainIQ AI 4.0 | Telecom Intelligence",page_icon="◉",layout="wide")
+st.title("RetainIQ AI 4.0")
 st.caption("Real telecom customer churn & value-risk intelligence")
 st.info("Historical UCI Iranian Churn dataset • 3,150 records. Customer value is a calculated measure with unspecified units, not currency or monthly revenue. Predictions and outreach scenarios are not measured retention outcomes.")
 st.markdown(f"[Dataset: UCI Iranian Churn]({SOURCE}) · CC BY 4.0")
@@ -24,7 +27,7 @@ st.sidebar.header("Portfolio filters")
 plans=st.sidebar.multiselect("Tariff plan",sorted(data.plan.unique()),default=sorted(data.plan.unique()))
 complaints=st.sidebar.multiselect("Complaint history",sorted(data.complaint.unique()),default=sorted(data.complaint.unique()))
 d=data[data.plan.isin(plans)&data.complaint.isin(complaints)]
-p,q,m,s=st.tabs(["Portfolio","Retention queue","Model evaluation","Score a customer"])
+p,q,m,s,advisor,brief=st.tabs(["Portfolio","Retention queue","Model evaluation","Score a customer","AI analyst","Executive brief"])
 def units(x):return f"{x:,.1f}"
 with p:
     if d.empty:st.warning("No records match the filters.")
@@ -101,7 +104,70 @@ with s:
         submitted=st.form_submit_button("Calculate churn risk")
     if submitted:
         row=pd.DataFrame([[failures,int(complaint),tenure,charge,seconds,calls,sms,distinct,1 if plan=="Pay as you go" else 2]],columns=FEATURES)
-        probability=float(get_model().predict_proba(row)[0,1])
+        explanation=explain_prediction(get_model(),row)
+        probability=explanation["probability"]
         st.metric("Predicted churn probability",f"{probability:.1%}")
         st.progress(probability)
         st.caption("Uses the historical three-month planning gap specified by UCI; not a live production prediction.")
+
+        st.subheader("Explain this prediction")
+        st.caption(explanation["reference_method"]+". "+explanation["limitations"])
+        ex=pd.DataFrame(explanation["features"])
+        st.bar_chart(ex.set_index("feature").risk_change_pp)
+        st.caption("Positive bars: replacing this input with the reference lowers predicted risk. Negative bars: it raises predicted risk. Units: percentage points.")
+        st.dataframe(ex,hide_index=True,column_config={"reference_probability":st.column_config.NumberColumn(format="percent"),"risk_change_pp":st.column_config.NumberColumn(format="%.2f")})
+snapshot=evidence(d,report,threshold,capacity,prevent)
+with advisor:
+    st.subheader("Conversational business analyst")
+    st.caption("Grounded in the current filtered portfolio, retention settings and global held-out model metrics.")
+    if snapshot is None:
+        st.warning("No records match the filters. Select records before asking questions.")
+    else:
+        mode=st.radio("Analysis mode",["Offline evidence","Gemini AI"],horizontal=True)
+        api_key=""; model=DEFAULT_MODEL; consent=False
+        if mode=="Gemini AI":
+            st.warning("Gemini receives the current aggregate evidence and your question. Do not enter private information in prompts. Generated answers need review. API usage may incur charges.")
+            # Prefer a session key on a public app. Server key is an explicit operator configuration.
+            key_input=st.text_input("Gemini API key (session only)",type="password",key="gemini_session_key")
+            api_key=key_input or os.environ.get("GEMINI_API_KEY","")
+            model=st.text_input("Gemini model",value=os.environ.get("GEMINI_MODEL",DEFAULT_MODEL))
+            consent=st.checkbox("I agree to send aggregate evidence and my questions to Gemini")
+        current_scope=json.dumps(snapshot,sort_keys=True)
+        if st.session_state.get("advisor_scope")!=current_scope:
+            st.session_state["advisor_scope"]=current_scope
+            st.session_state["advisor_history"]=[]
+        history=st.session_state.setdefault("advisor_history",[])
+        with st.form("advisor_question",clear_on_submit=True):
+            question=st.text_input("Ask about churn, high-risk segments, outreach or model performance",max_chars=1000)
+            ask=st.form_submit_button("Ask analyst")
+        if ask:
+            if not question.strip():st.warning("Enter a question.")
+            elif mode=="Gemini AI" and (not api_key or not consent):
+                st.warning("Configure a Gemini key and consent, or use Offline evidence.")
+            else:
+                try:
+                    if mode=="Gemini AI":
+                        answer=ask_gemini(question,snapshot,api_key,model,[x["question"] for x in history])
+                        origin="Gemini-generated • verify against evidence"
+                    else:
+                        answer=offline_answer(question,snapshot);origin="Deterministic offline evidence"
+                    history.append({"question":question,"answer":answer,"origin":origin})
+                    st.session_state["advisor_history"]=history[-10:]
+                except (ValueError,RuntimeError) as exc:st.error(str(exc))
+        for item in st.session_state["advisor_history"]:
+            with st.chat_message("user"):st.text(item["question"])
+            with st.chat_message("assistant"):
+                st.caption(item["origin"]);st.text(item["answer"])
+        with st.expander("Evidence sent to Gemini (aggregate only)"):st.json(snapshot)
+with brief:
+    st.subheader("Executive report & retention recommendations")
+    if snapshot is None:st.warning("No records match the filters.")
+    else:
+        st.caption("Actions are evidence-based proposals for controlled pilots, not measured interventions.")
+        for rec in recommendations(snapshot):
+            with st.container(border=True):
+                st.markdown(f"**{rec['priority']} · [{rec['evidence']}]**")
+                st.write(rec["finding"]);st.write(rec["action"])
+        report_text=executive_report(snapshot)
+        st.markdown(report_text)
+        st.download_button("Download executive brief",report_text,"retainiq_executive_brief.md","text/markdown")

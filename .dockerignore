@@ -4,3 +4,7 @@ __pycache__
 runtime
 .env
 .streamlit/secrets.toml
+
+.env.*
+*.pem
+*.key

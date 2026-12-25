@@ -1,4 +1,5 @@
 import json,sqlite3
+from contextlib import closing
 import joblib,pandas as pd,numpy as np,sklearn
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
@@ -52,7 +53,7 @@ def train():
     pd.DataFrame(dict(recall=rec,precision=pr)).to_csv(out/"pr.csv",index=False)
     imp=permutation_importance(model,held[FEATURES],held[TARGET],scoring="roc_auc",n_repeats=5,random_state=42,n_jobs=2)
     pd.DataFrame(dict(feature=FEATURES,mean_auc_drop=imp.importances_mean,std_auc_drop=imp.importances_std)).sort_values("mean_auc_drop",ascending=False).to_csv(out/"importance.csv",index=False)
-    with sqlite3.connect(out/"retainiq.db") as db:
+    with closing(sqlite3.connect(out/"retainiq.db")) as db, db:
         d.to_sql("customers",db,if_exists="replace",index=False)
         held.to_sql("holdout_scores",db,if_exists="replace",index=False)
         db.executescript((ROOT/"sql/schema.sql").read_text())
