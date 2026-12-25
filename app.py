@@ -153,7 +153,12 @@ with advisor:
                         answer=offline_answer(question,snapshot);origin="Deterministic offline evidence"
                     history.append({"question":question,"answer":answer,"origin":origin})
                     st.session_state["advisor_history"]=history[-10:]
-                except (ValueError,RuntimeError) as exc:st.error(str(exc))
+                except (ValueError,RuntimeError) as exc:
+                    st.warning(str(exc))
+                    if mode=="Gemini AI":
+                        history.append({"question":question,"answer":offline_answer(question,snapshot),
+                                        "origin":"Offline fallback • Gemini did not complete the request"})
+                        st.session_state["advisor_history"]=history[-10:]
         for item in st.session_state["advisor_history"]:
             with st.chat_message("user"):st.text(item["question"])
             with st.chat_message("assistant"):

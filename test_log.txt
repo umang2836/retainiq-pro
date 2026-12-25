@@ -4,11 +4,14 @@ Gemini requests mocked; no live API key or deployment verified.
 test_scoring (test_api.TestApi.test_scoring) ... ok
 test_validation (test_api.TestApi.test_validation) ... ok
 test_api (test_intelligence.TestIntelligence.test_api) ... ok
+test_dashboard_gemini_fallback (test_intelligence.TestIntelligence.test_dashboard_gemini_fallback) ... ok
 test_dashboard_offline_chat (test_intelligence.TestIntelligence.test_dashboard_offline_chat) ... ok
 test_evidence (test_intelligence.TestIntelligence.test_evidence) ... ok
 test_explanation (test_intelligence.TestIntelligence.test_explanation) ... ok
 test_gemini_errors (test_intelligence.TestIntelligence.test_gemini_errors) ... ok
+test_gemini_incomplete_and_blocked (test_intelligence.TestIntelligence.test_gemini_incomplete_and_blocked) ... ok
 test_gemini_mock (test_intelligence.TestIntelligence.test_gemini_mock) ... ok
+test_gemini_thinking_config (test_intelligence.TestIntelligence.test_gemini_thinking_config) ... ok
 test_offline (test_intelligence.TestIntelligence.test_offline) ... ok
 test_report (test_intelligence.TestIntelligence.test_report) ... ok
 test_segments_and_scenario (test_intelligence.TestIntelligence.test_segments_and_scenario) ... ok
@@ -22,6 +25,6 @@ test_real_data_integrity (test_retainiq.RealDataTests.test_real_data_integrity) 
 test_sql (test_retainiq.RealDataTests.test_sql) ... ok
 test_value_units (test_retainiq.RealDataTests.test_value_units) ... ok
 
-Ran 20 tests in 4.060s
+Ran 23 tests in 5.253s
 
 OK

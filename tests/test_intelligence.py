@@ -60,6 +60,30 @@ class TestIntelligence(unittest.TestCase):
         with self.assertRaises(ValueError):ask_gemini("Question",self.snap,"test","../../invalid")
         with patch("urllib.request.urlopen",side_effect=TimeoutError("secret")):
             with self.assertRaisesRegex(RuntimeError,"Offline analytics"):ask_gemini("Question",self.snap,"test")
+    def test_gemini_thinking_config(self):
+        response=MagicMock()
+        response.__enter__.return_value=io.BytesIO(json.dumps({"candidates":[{"finishReason":"STOP","content":{"parts":[{"thought":True,"text":"internal"},{"text":"[P1] Portfolio evidence."}]}}]}).encode())
+        with patch("urllib.request.urlopen",return_value=response) as call:
+            self.assertEqual(ask_gemini("Summarize",self.snap,"test"),"[P1] Portfolio evidence.")
+            config=json.loads(call.call_args.args[0].data)["generationConfig"]
+            self.assertEqual(config["thinkingConfig"]["thinkingLevel"],"LOW")
+            self.assertGreaterEqual(config["maxOutputTokens"],8192)
+            self.assertEqual(call.call_args.kwargs["timeout"],90)
+    def test_gemini_incomplete_and_blocked(self):
+        cases=[
+            ({"candidates":[{"finishReason":"MAX_TOKENS"}]},"output token limit"),
+            ({"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"text":"incomplete answer"}]}}]},"output token limit"),
+            ({"promptFeedback":{"blockReason":"SAFETY"}},"blocked the prompt"),
+            ({"candidates":[{"finishReason":"SAFETY"}]},"blocked the response"),
+            ({"candidates":[{"finishReason":"STOP","content":{"parts":[{"thought":True,"text":"internal"}]}}]},"no final text"),
+        ]
+        for payload,expected in cases:
+            with self.subTest(expected=expected):
+                response=MagicMock()
+                response.__enter__.return_value=io.BytesIO(json.dumps(payload).encode())
+                with patch("urllib.request.urlopen",return_value=response):
+                    with self.assertRaisesRegex(RuntimeError,expected):
+                        ask_gemini("Summarize",self.snap,"test")
     def test_api(self):
         c=TestClient(app);r=c.get("/executive-report")
         self.assertEqual(r.status_code,200);self.assertEqual(r.json()["evidence"]["portfolio"]["records"],635)
@@ -73,3 +97,17 @@ class TestIntelligence(unittest.TestCase):
         a.button[1].click().run()
         self.assertEqual(len(a.exception),0)
         self.assertTrue(any("[P1]" in item.value for item in a.text))
+
+    def test_dashboard_gemini_fallback(self):
+        from streamlit.testing.v1 import AppTest
+        a=AppTest.from_file(str(ROOT/"app.py"),default_timeout=30).run()
+        a.radio[0].set_value("Gemini AI").run()
+        a.text_input[0].set_value("unit-test-placeholder")
+        a.text_input[2].set_value("portfolio risk")
+        a.checkbox[-1].set_value(True)
+        with patch("urllib.request.urlopen",side_effect=TimeoutError("secret")):
+            a.button[1].click().run()
+        self.assertEqual(len(a.exception),0)
+        self.assertTrue(any("timed out" in item.value for item in a.warning))
+        self.assertTrue(any("[P1]" in item.value for item in a.text))
+        self.assertTrue(any("Offline fallback" in item.value for item in a.caption))
