@@ -1,0 +1,16 @@
+test_dashboard (test_retainiq.RealDataTests.test_dashboard) ... 2026-12-25 22:40:42.160 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_dashboard_empty (test_retainiq.RealDataTests.test_dashboard_empty) ... 2026-12-25 22:40:43.579 Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+ok
+test_excluded_fields (test_retainiq.RealDataTests.test_excluded_fields) ... ok
+test_grouped_splits (test_retainiq.RealDataTests.test_grouped_splits) ... ok
+test_model_and_metrics (test_retainiq.RealDataTests.test_model_and_metrics) ... ok
+test_queue (test_retainiq.RealDataTests.test_queue) ... ok
+test_real_data_integrity (test_retainiq.RealDataTests.test_real_data_integrity) ... ok
+test_sql (test_retainiq.RealDataTests.test_sql) ... ok
+test_value_units (test_retainiq.RealDataTests.test_value_units) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 3.027s
+
+OK

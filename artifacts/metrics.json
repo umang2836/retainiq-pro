@@ -1,0 +1,92 @@
+{
+  "data_origin": "UCI Iranian Churn (real historical telecom records)",
+  "source": "https://doi.org/10.24432/C5JW3Z",
+  "rows": 3150,
+  "seed": 42,
+  "sklearn_version": "1.8.0",
+  "selected_model": "Random forest",
+  "split": {
+    "train": 1888,
+    "validation": 627,
+    "test": 635
+  },
+  "observed_test_churn_rate": 0.15905511811023623,
+  "validation": {
+    "Logistic regression": {
+      "roc_auc": 0.9416496277149802,
+      "average_precision": 0.767242736163598,
+      "accuracy": 0.9011164274322169,
+      "precision": 0.8333333333333334,
+      "recall": 0.45918367346938777,
+      "f1": 0.5921052631578947,
+      "brier": 0.06933136643664929,
+      "confusion_matrix": [
+        [
+          520,
+          9
+        ],
+        [
+          53,
+          45
+        ]
+      ]
+    },
+    "Random forest": {
+      "roc_auc": 0.9691755719300953,
+      "average_precision": 0.8546862680365104,
+      "accuracy": 0.9154704944178629,
+      "precision": 0.7472527472527473,
+      "recall": 0.6938775510204082,
+      "f1": 0.7195767195767195,
+      "brier": 0.05225297293632567,
+      "confusion_matrix": [
+        [
+          506,
+          23
+        ],
+        [
+          30,
+          68
+        ]
+      ]
+    }
+  },
+  "test": {
+    "roc_auc": 0.9817647495086588,
+    "average_precision": 0.9223822054196328,
+    "accuracy": 0.9401574803149606,
+    "precision": 0.9090909090909091,
+    "recall": 0.693069306930693,
+    "f1": 0.7865168539325843,
+    "brier": 0.04076280447877635,
+    "confusion_matrix": [
+      [
+        527,
+        7
+      ],
+      [
+        31,
+        70
+      ]
+    ]
+  },
+  "threshold": 0.5,
+  "features": [
+    "call_failures",
+    "complaints",
+    "tenure_months",
+    "charge_band",
+    "seconds_used",
+    "call_count",
+    "sms_count",
+    "distinct_numbers",
+    "tariff_plan"
+  ],
+  "excluded_features": [
+    "age",
+    "age_group",
+    "status",
+    "customer_value"
+  ],
+  "identical_full_rows_after_first": 300
+}
